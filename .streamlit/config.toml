@@ -1,0 +1,23 @@
+[browser]
+gatherUsageStats = false
+
+[server]
+address = "localhost"
+headless = true
+
+[client]
+toolbarMode = "minimal"
+
+[theme]
+base = "light"
+primaryColor = "#14180C"
+backgroundColor = "#F1F2EF"
+secondaryBackgroundColor = "#FFFFFF"
+textColor = "#14180C"
+borderColor = "#8D9486"
+showWidgetBorder = true
+baseRadius = "10px"
+buttonRadius = "full"
+baseFontSize = 15
+# Loaded by the browser from Google Fonts; without internet it falls back to a system font.
+font = "Schibsted Grotesk:https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;600&display=swap, sans-serif"

@@ -1,0 +1,22 @@
+# Non-default host ports, so a Postgres or Mongo already on your machine is not in the way.
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: repair
+      POSTGRES_PASSWORD: repair # local mock data only
+      POSTGRES_DB: repair
+    volumes: ["./sql/init:/docker-entrypoint-initdb.d:ro"] # creates the test database
+    ports: ["127.0.0.1:5433:5432"]
+    healthcheck:
+      # -h forces TCP: the image's first-boot server listens on the socket only.
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U repair"]
+      interval: 1s
+      retries: 60
+  mongo:
+    image: mongo:7
+    ports: ["127.0.0.1:27018:27017"]
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.runCommand('ping').ok"]
+      interval: 2s
+      retries: 60
