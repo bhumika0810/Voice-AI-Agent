@@ -3,14 +3,16 @@
 The look is in assets/style.css. Everything shown through st.html is escaped first, because customers type it.
 """
 import base64
+import hmac
 import json
 import re
+import time
 from functools import lru_cache
 from html import escape
 
 import streamlit as st
 
-from app import mongo, pg, runner, scheduler
+from app import mongo, pg, runner, scheduler, seed
 from app.config import ROOT, SLOTS, flag, setting, tomorrow
 
 SIMULATOR, BOARD, QUEUE = "Call simulator", "Schedule board", "Human queue"
@@ -32,6 +34,38 @@ def title(text: str, side: str = "") -> None:
 def plain(text: str) -> str:
     """Switch off Markdown in text that goes into a button label."""
     return re.sub(r"([\\`*_{}\[\]()#+\-!|<>~$:])", r"\\\1", text)
+
+
+# --- before the main screen ---
+
+def ask_password() -> None:
+    """Shown on a hosted copy, where APP_PASSWORD is set."""
+    with st.container(key="panel_gate"):
+        title("Repair visit agent")
+        with st.form("sign_in", border=False):
+            typed = st.text_input("Password", type="password")
+            if st.form_submit_button("Open the demo", type="primary"):
+                if hmac.compare_digest(typed.encode(), setting("APP_PASSWORD").encode()):
+                    st.session_state.signed_in = True
+                    st.rerun()
+                time.sleep(1)  # slows down guessing
+                st.error("That password is not right.")
+
+
+def load_fresh_day() -> None:
+    with st.spinner("Loading fresh demo data..."):
+        seed.reset()
+    for name in ("call_id", "case_id"):
+        st.session_state.pop(name, None)
+    st.rerun()
+
+
+def ask_to_load_data() -> None:
+    with st.container(key="panel_gate"):
+        title(f"No visits are loaded for {tomorrow():%A}, {tomorrow().day} {tomorrow():%B}")
+        st.write("The demo needs 10 booked visits and 4 waiting customers for tomorrow. This replaces any older demo data.")
+        if st.button("Load demo data", type="primary"):
+            load_fresh_day()
 
 
 # --- header ---
@@ -184,6 +218,14 @@ def show_board(bookings: list[dict]) -> None:
             st.html(f'<div class="scroll"><table><thead><tr>{head}</tr></thead><tbody>{body}</tbody></table></div>')
         else:
             st.html('<div class="quiet">No visit is confirmed yet.</div>')
+    show_start_again()
+
+
+def show_start_again() -> None:
+    with st.popover("Start again with fresh data"):
+        st.write("This deletes every call, booking and human case, for everyone using this demo.")
+        if st.button("Delete and load fresh data", type="primary"):
+            load_fresh_day()
 
 
 def show_waiting_list() -> None:
@@ -253,6 +295,14 @@ def show_case(case: dict, booking: dict | None) -> None:
 
 
 st.set_page_config(page_title="Repair visit agent", layout="wide")
+if setting("APP_PASSWORD") and not st.session_state.get("signed_in"):
+    st.html(f"<style>{style()}</style>")
+    ask_password()
+    st.stop()
+if not seed.is_ready():
+    st.html(f"<style>{style()}</style>")
+    ask_to_load_data()
+    st.stop()
 all_bookings, open_cases = pg.board(), pg.human_queue()
 show_header(all_bookings, len(open_cases))
 with st.container(key="tabbar"):

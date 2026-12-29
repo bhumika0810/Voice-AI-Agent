@@ -14,6 +14,7 @@
 | Try again on `UniqueViolation` | Short and safe under load | Lock the whole table: correct but slower |
 | `held` for every human case | Nobody is sent to an unsettled visit, and the slot is not lost | Keep `confirmed`: a technician could go to a home with an open problem |
 | Two databases | Rules need SQL constraints; logs need a flexible shape | PostgreSQL JSONB for everything would also work and be simpler. The assignment asks for both |
+| 8-bit E5 run with ONNX | No PyTorch: the whole app needs about 460 MB of memory, and the best passage stayed in the top three for all 15 questions tried | The full model with PyTorch: about 1 GB for the search alone |
 | FAISS in memory | About a dozen passages, rebuilt in moments | pgvector: better when the documents grow or change often |
 | Checks after RAG | The model says "found", but we still check its source and numbers | Trusting the model: it might turn the visit fee into a repair price |
 | No similarity cut-off | E5 scores are close together, so a cut-off is hard to choose | A threshold tuned on real questions, once there are some |

@@ -6,7 +6,7 @@ A text simulation of a voice agent for a home appliance repair service. It calls
 
 ## Setup
 
-You need Docker (or see "Without Docker" below), Python 3.11 and `make`. The install is large (several GB on Linux) because the embedding model needs PyTorch.
+You need Docker (or see "Without Docker" below), Python 3.11 and `make`. The first question to the FAQ downloads the search model (about 120 MB).
 
 ```bash
 make setup        # virtual environment, packages, .env
@@ -34,7 +34,7 @@ createdb -p 5433 -O repair repair_test
 make setup                                    # does not need Docker
 # in .env: set GROQ_API_KEY, and MONGO_URL=mongodb://localhost:27017
 .venv/bin/python -m app.seed                  # load fresh data
-.venv/bin/python -m streamlit run ui.py       # http://localhost:8501
+.venv/bin/python -m streamlit run ui.py --server.address localhost   # http://localhost:8501
 ```
 
 | Instead of | Run |
@@ -62,7 +62,7 @@ No key yet? Set `LLM_PROVIDER=fake` and `EMBEDDINGS=fake` in `.env`. That uses a
 
 ## Architecture
 
-The flow diagram is in [docs/flow.md](docs/flow.md) and the integration design in [docs/integration.md](docs/integration.md).
+The flow diagram is in [docs/flow.md](docs/flow.md) and the integration design in [docs/integration.md](docs/integration.md). To host the demo online, see [docs/deploy.md](docs/deploy.md).
 
 | Part | File |
 |---|---|
@@ -78,7 +78,7 @@ The flow diagram is in [docs/flow.md](docs/flow.md) and the integration design i
 
 - **Turns.** The graph pauses with `interrupt()` for each customer reply and for the human. State is saved in PostgreSQL, so a paused call survives a restart.
 - **Model.** Groq `openai/gpt-oss-120b` with a strict JSON schema. Real answers are cached in `.cache/`. A 429 waits and tries again. A timeout or invalid output gets one retry, then a human. An empty reply, which Groq sends now and then, gets up to two extra tries. FAQ answers use medium reasoning effort, because low effort often gave empty replies; understanding a sentence uses low.
-- **RAG.** FAISS with `multilingual-e5-small` over `data/faq.md` and `data/price_list.md`. An answer is used only if its source was retrieved and its numbers appear in that source.
+- **RAG.** FAISS with `multilingual-e5-small` (8-bit, run with ONNX) over `data/faq.md` and `data/price_list.md`. An answer is used only if its source was retrieved and its numbers appear in that source.
 
 ## Which data lives where, and why
 
@@ -113,6 +113,6 @@ The final schedule is the set of `confirmed` rows in `bookings`; there is no sec
 - Rescheduling is for tomorrow only. Another day goes to a human.
 - Danger keywords are broad on purpose, so "there is no smoke" also reaches a human.
 - If MongoDB is down, the call stops with an error. `docs/integration.md` shows how production would queue those logs.
-- The screen has no login.
+- The screen has one shared password (`APP_PASSWORD`), not separate users or roles.
 - Groq's free tier is small. The key used here allowed 100 requests a day, and a first run of `make test-cases` needs about 15. Repeats come from the cache.
 - `langchain-community`, used for FAISS and the cache, is no longer actively maintained. It works at the pinned version.

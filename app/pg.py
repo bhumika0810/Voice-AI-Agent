@@ -14,6 +14,7 @@ ACTIVE = "status IN ('held', 'confirmed')"
 def pool() -> ConnectionPool:
     # autocommit is what the LangGraph checkpointer needs; our writes open transactions explicitly.
     return ConnectionPool(setting("PG_DSN"), min_size=1, max_size=10, open=True,
+                          check=ConnectionPool.check_connection,  # hosted databases close idle connections
                           kwargs={"autocommit": True, "row_factory": dict_row, "prepare_threshold": None})
 
 

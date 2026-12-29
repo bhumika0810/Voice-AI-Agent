@@ -3,6 +3,7 @@ import re
 import zlib
 from functools import lru_cache
 
+import numpy as np
 from langchain_community.vectorstores import FAISS
 from langchain_core.documents import Document
 from langchain_core.embeddings import Embeddings
@@ -17,17 +18,38 @@ TOP_K = 3
 
 
 class E5Embeddings(Embeddings):
-    """multilingual-e5 was trained with "query:" and "passage:" prefixes and works badly without them."""
+    """multilingual-e5-small, shrunk to 8-bit numbers and run with ONNX, so it needs no PyTorch and little memory.
+
+    The model was trained with "query:" and "passage:" prefixes and works badly without them.
+    """
+    REPO, REVISION = "Xenova/multilingual-e5-small", "761b726dd34fb83930e26aab4e9ac3899aa1fa78"
 
     def __init__(self):
-        from sentence_transformers import SentenceTransformer  # slow import, so only when needed
-        self.model = SentenceTransformer("intfloat/multilingual-e5-small", device="cpu")
+        import onnxruntime  # these are only needed for the real model
+        from huggingface_hub import hf_hub_download
+        from sentencepiece import SentencePieceProcessor
+        self.tokenizer = SentencePieceProcessor(
+            model_file=hf_hub_download(self.REPO, "sentencepiece.bpe.model", revision=self.REVISION))
+        options = onnxruntime.SessionOptions()
+        options.enable_cpu_mem_arena = False  # slower by a hair, but gives memory back
+        self.model = onnxruntime.InferenceSession(
+            hf_hub_download(self.REPO, "onnx/model_quantized.onnx", revision=self.REVISION),
+            options, providers=["CPUExecutionProvider"])
+
+    def _embed(self, text: str) -> list[float]:
+        # The model numbers its words one higher than the tokenizer file; 0 starts a text, 2 ends it, 3 is "unknown".
+        words = [i + 1 if i else 3 for i in self.tokenizer.encode(text.strip())][:510]
+        ids = np.array([[0, *words, 2]], dtype=np.int64)
+        vectors = self.model.run(None, {"input_ids": ids, "attention_mask": np.ones_like(ids),
+                                      "token_type_ids": np.zeros_like(ids)})[0][0]
+        average = vectors.mean(axis=0)
+        return (average / np.linalg.norm(average)).tolist()
 
     def embed_documents(self, texts):
-        return self.model.encode([f"passage: {t}" for t in texts], normalize_embeddings=True).tolist()
+        return [self._embed(f"passage: {t}") for t in texts]
 
     def embed_query(self, text):
-        return self.model.encode(f"query: {text}", normalize_embeddings=True).tolist()
+        return self._embed(f"query: {text}")
 
 
 class WordHashEmbeddings(Embeddings):

@@ -42,6 +42,8 @@
 [data-testid="stMain"] button p { font-weight: 600; }
 [class*="st-key-panel_"] button[kind="secondary"] { background: #fff; }
 
+.st-key-panel_gate { width: min(460px, calc(100vw - 28px)); margin: 18vh auto 0; }
+
 /* Customer list */
 .calls div { display: flex; gap: 10px; align-items: center; padding: 8px 0; }
 .calls i { width: 10px; height: 10px; border-radius: 3px; background: #8FB82E; flex: none; }

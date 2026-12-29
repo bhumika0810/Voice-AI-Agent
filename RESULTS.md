@@ -1,6 +1,6 @@
 # Test case results
 
-Written by `make test-cases` on 2026-12-29 17:51. Do not edit by hand.
+Written by `make test-cases` on 2026-12-29 18:37. Do not edit by hand.
 
 - Model: groq `openai/gpt-oss-120b`
 - Embeddings: multilingual-e5-small

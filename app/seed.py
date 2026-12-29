@@ -53,6 +53,13 @@ def reset() -> None:
         pg.rows("INSERT INTO waiting_list (visit_id, priority, preferred_slot) VALUES (%s, %s, %s)", i, priority, slot)
 
 
+def is_ready() -> bool:
+    """False on a new database, and on the day after the data was loaded."""
+    if not pg.row("SELECT to_regclass('public.waiting_list') AS name")["name"]:
+        return False
+    return pg.row("SELECT 1 AS found FROM visits WHERE visit_date = %s LIMIT 1", tomorrow()) is not None
+
+
 def add_visit(i: int, name: str, appliance: str, do_not_call: bool = False) -> None:
     pg.rows("INSERT INTO customers VALUES (%s, %s, %s, %s)", i, name, f"MOCK-{i:04d}", do_not_call)
     pg.rows("INSERT INTO visits (id, customer_id, visit_date, appliance) VALUES (%s, %s, %s, %s)",

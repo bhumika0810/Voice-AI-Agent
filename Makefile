@@ -14,11 +14,11 @@ seed: up          ## load a fresh day of mock data
 	$(PY) -m app.seed
 
 demo: seed        ## fresh data, then the screen on http://localhost:8501
-	$(PY) -m streamlit run ui.py
+	$(PY) -m streamlit run ui.py --server.address localhost
 
 demo-video: up    ## as demo, with 7 of the 10 calls already made
 	$(PY) -m scripts.prepare_demo
-	$(PY) -m streamlit run ui.py
+	$(PY) -m streamlit run ui.py --server.address localhost
 
 test: up          ## unit and flow tests, offline
 	$(PY) -m pytest -q
